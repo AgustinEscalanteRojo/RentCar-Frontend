@@ -42,6 +42,7 @@ export interface Post {
   sellerId: string
   status?: PostStatus
   availableTimes: WeekDay[]
+  images?: string[]
   createdAt: string
 }
 

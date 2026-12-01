@@ -23,7 +23,7 @@ export default function App() {
         <Route path="login" element={user ? <Navigate to="/vehiculos" replace /> : <Login />} />
         <Route path="registro" element={user ? <Navigate to="/vehiculos" replace /> : <Signup />} />
 
-        <Route path="vehiculos" element={<RequireAuth><Catalog /></RequireAuth>} />
+        <Route path="vehiculos" element={<Catalog />} />
         <Route path="vehiculos/:id" element={<RequireAuth><VehicleDetail /></RequireAuth>} />
         <Route path="reservas" element={<RequireAuth><Bookings /></RequireAuth>} />
         <Route
