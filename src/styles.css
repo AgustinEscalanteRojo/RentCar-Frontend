@@ -810,6 +810,68 @@ button.week__day:disabled {
   color: var(--muted);
 }
 
+.demo {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.demo__title {
+  font-family: var(--font-cond);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.demo__lead {
+  margin: 4px 0 14px;
+  color: var(--muted);
+}
+
+.demo__options {
+  display: grid;
+  gap: 10px;
+}
+
+.demo__option {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.demo__option strong {
+  font-size: 1.05rem;
+}
+
+.demo__option span {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+.demo__option:hover:not(:disabled) {
+  border-color: var(--accent-strong);
+  transform: translateY(-1px);
+}
+
+.demo__option:focus-visible {
+  outline: 3px solid var(--eu);
+  outline-offset: 2px;
+}
+
+.demo__option:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .form {
   display: grid;
   gap: 18px;
