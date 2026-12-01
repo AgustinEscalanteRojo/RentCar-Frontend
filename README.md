@@ -1,70 +1,63 @@
-# Getting Started with Create React App
+# RentCar · Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Aplicación web para alquilar coches, motos y furgonetas de particulares por días de la semana. Los propietarios publican sus vehículos y marcan qué días están libres; los clientes eligen un día, envían la reserva y el propietario la aprueba o la rechaza.
 
-## Available Scripts
+**Stack:** React 19 · TypeScript · Vite · React Router · CSS propio (sin librerías de UI)
 
-In the project directory, you can run:
+Backend: [RentCar-Backend](https://github.com/AgustinEscalanteRojo/RentCar-Backend) (Node.js · Express · MongoDB · JWT)
 
-### `yarn start`
+## Funcionalidades
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+**Clientes**
+- Catálogo con búsqueda por nombre y filtros por tipo, combustible, cambio, estilo y día libre.
+- Ficha del vehículo con disponibilidad semanal, valoración media y comentarios.
+- Reservar un día, ver el estado de sus reservas y cancelarlas.
+- Valorar (1-5), comentar y guardar favoritos.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+**Propietarios**
+- Publicar, editar, ocultar y borrar vehículos.
+- Aprobar o rechazar las reservas recibidas. Al aprobar una, las demás del mismo día se rechazan solas.
 
-### `yarn test`
+**General**
+- Registro e inicio de sesión con JWT y rutas protegidas por rol.
+- Diseño responsive, modo oscuro automático y navegación accesible con teclado.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Puesta en marcha
 
-### `yarn build`
+Requisitos: Node 20 o superior y el backend funcionando.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```bash
+yarn install
+cp .env.example .env    # URL del backend
+yarn dev
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+La app queda en `http://localhost:5173`.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| Variable       | Descripción                                    |
+| -------------- | ---------------------------------------------- |
+| `VITE_API_URL` | URL del backend, sin barra final               |
 
-### `yarn eject`
+## Scripts
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Comando          | Qué hace                                   |
+| ---------------- | ------------------------------------------ |
+| `yarn dev`       | Servidor de desarrollo                     |
+| `yarn build`     | Comprueba tipos y genera `dist/`           |
+| `yarn preview`   | Sirve el build para revisarlo              |
+| `yarn typecheck` | Solo comprobación de tipos                 |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Estructura
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```
+src/
+  api/          cliente HTTP, endpoints y tipos de la API
+  auth/         contexto de sesión (usuario y token)
+  components/   matrícula, tira semanal, tarjeta de vehículo, layout…
+  lib/          textos en español y utilidades
+  pages/        una pantalla por ruta
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+## Despliegue
 
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `yarn build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Pensado para **Vercel** (o Netlify): framework Vite, build `yarn build`, carpeta `dist`, y la variable `VITE_API_URL` con la URL del backend. `vercel.json` redirige todas las rutas a `index.html` para que funcione React Router.
