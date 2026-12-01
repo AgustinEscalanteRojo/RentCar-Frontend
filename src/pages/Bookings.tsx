@@ -5,6 +5,8 @@ import type { BookingRequest, Post, RequestStatus } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { Plate } from '../components/Plate'
 import { EmptyState, Loading, Notice, PageHeader, StatusTag } from '../components/ui'
+import { useToast } from '../components/Toast'
+import { motion } from 'motion/react'
 import { dayName, formatDate } from '../lib/labels'
 import { useAsync } from '../lib/useAsync'
 
@@ -15,7 +17,7 @@ interface Row extends BookingRequest {
 export default function Bookings() {
   const { user } = useAuth()
   const isCustomer = user?.rol === 'customer'
-  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const toast = useToast()
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const { data, error, loading, reload } = useAsync(async () => {
@@ -28,13 +30,12 @@ export default function Bookings() {
 
   const change = async (row: Row, status: RequestStatus, text: string) => {
     setBusyId(row._id)
-    setFeedback(null)
     try {
       await api.updateBooking(row._id, status)
-      setFeedback({ kind: 'success', text })
+      toast(text)
       await reload()
     } catch (e) {
-      setFeedback({ kind: 'error', text: e instanceof Error ? e.message : 'Ha ocurrido un error' })
+      toast(e instanceof Error ? e.message : 'Ha ocurrido un error', 'error')
     } finally {
       setBusyId(null)
     }
@@ -52,7 +53,6 @@ export default function Bookings() {
         )}
       </PageHeader>
 
-      {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
       {error && <Notice>{error}</Notice>}
       {loading && !data && <Loading />}
 
@@ -71,7 +71,7 @@ export default function Bookings() {
       {data && data.length > 0 && (
         <ul className="booking-list">
           {data.map((row) => (
-            <li key={row._id} className={`booking booking--${row.status}`}>
+            <motion.li key={row._id} layout className={`booking booking--${row.status}`}>
               <div className="booking__day">
                 <span className="booking__weekday">{dayName(row.weekDay)}</span>
                 <span className="muted">Pedida el {formatDate(row.createdAt)}</span>
@@ -122,7 +122,7 @@ export default function Bookings() {
                   </>
                 )}
               </div>
-            </li>
+            </motion.li>
           ))}
         </ul>
       )}

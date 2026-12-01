@@ -1,13 +1,16 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import { api } from '../api/endpoints'
 import type { RequestStatus, WeekDay } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { Gallery } from '../components/Gallery'
 import { Plate } from '../components/Plate'
-import { VehicleIcon } from '../components/VehicleIcon'
+import { DetailSkeleton } from '../components/Skeleton'
+import { useToast } from '../components/Toast'
 import { WeekStrip } from '../components/WeekStrip'
-import { EmptyState, Loading, Notice, Stars, StatusTag } from '../components/ui'
+import { EmptyState, Stars, StatusTag } from '../components/ui'
 import {
   FUEL_TYPES,
   GEARBOX_TYPES,
@@ -19,21 +22,19 @@ import {
 } from '../lib/labels'
 import { useAsync } from '../lib/useAsync'
 
-type Feedback = { kind: 'success' | 'error'; text: string } | null
-
 export default function VehicleDetail() {
   const { id = '' } = useParams()
   const { user, refreshUser } = useAuth()
   const navigate = useNavigate()
+  const toast = useToast()
   const { data: post, error, loading, reload } = useAsync(() => api.getPost(id), [id])
 
   const [day, setDay] = useState<WeekDay | null>(null)
   const [rate, setRate] = useState(0)
   const [comment, setComment] = useState('')
-  const [feedback, setFeedback] = useState<Feedback>(null)
   const [busy, setBusy] = useState(false)
 
-  if (loading && !post) return <Loading />
+  if (loading && !post) return <DetailSkeleton />
   if (error || !post) {
     return (
       <EmptyState title={error || 'Este vehículo ya no existe.'}>
@@ -50,17 +51,16 @@ export default function VehicleDetail() {
   const isFav = user?.favPosts.includes(post._id) ?? false
   const myBookings = post.requests.filter((r) => r.customerId === user?._id)
 
-  // Ejecuta una acción mostrando el resultado y recargando los datos
+  // Ejecuta una acción, muestra el resultado en un aviso y recarga los datos
   const act = async (action: () => Promise<unknown>, success: string, after?: () => void) => {
     setBusy(true)
-    setFeedback(null)
     try {
       await action()
-      setFeedback({ kind: 'success', text: success })
+      toast(success)
       after?.()
       await reload()
     } catch (e) {
-      setFeedback({ kind: 'error', text: e instanceof Error ? e.message : 'Ha ocurrido un error' })
+      toast(e instanceof Error ? e.message : 'Ha ocurrido un error', 'error')
     } finally {
       setBusy(false)
     }
@@ -68,8 +68,10 @@ export default function VehicleDetail() {
 
   const handleBook = () =>
     day &&
-    act(() => api.book(post._id, day), `Reserva enviada para el ${dayName(day).toLowerCase()}. El propietario la revisará.`, () =>
-      setDay(null)
+    act(
+      () => api.book(post._id, day),
+      `Reserva enviada para el ${dayName(day).toLowerCase()}. El propietario la revisará.`,
+      () => setDay(null)
     )
 
   const handleFav = () =>
@@ -95,9 +97,10 @@ export default function VehicleDetail() {
     setBusy(true)
     try {
       await api.deletePost(post._id)
+      toast('Vehículo borrado.')
       navigate('/mis-vehiculos', { replace: true })
     } catch (e) {
-      setFeedback({ kind: 'error', text: e instanceof Error ? e.message : 'No se ha podido borrar.' })
+      toast(e instanceof Error ? e.message : 'No se ha podido borrar.', 'error')
       setBusy(false)
     }
   }
@@ -121,28 +124,32 @@ export default function VehicleDetail() {
         Volver a vehículos
       </Link>
 
-      <header className="detail__head">
-        <VehicleIcon type={post.type} className="detail__icon" />
-        <div className="detail__title">
-          <h1>{post.name}</h1>
-          <div className="detail__rating">
-            {post.rating > 0 ? (
-              <>
-                <Stars value={post.rating} /> <span>{post.rating.toFixed(1)}</span>
-              </>
-            ) : (
-              <span className="muted">Sin valoraciones</span>
-            )}
-            {post.status === 'oculto' && <span className="tag tag--muted">Oculto</span>}
-          </div>
-        </div>
-        <Plate value={post.plateNumber} size="lg" />
-      </header>
-
-      {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
-
       <div className="detail__body">
         <div className="detail__main">
+          <div className="detail__media">
+            <Gallery images={post.images ?? []} name={post.name} type={post.type} />
+            <div className="detail__plate">
+              <Plate value={post.plateNumber} size="md" />
+            </div>
+          </div>
+
+          <header className="detail__title">
+            <p className="detail__kicker">
+              {VEHICLE_TYPES[post.type]}
+              {post.status === 'oculto' && <span className="tag tag--muted">Oculto</span>}
+            </p>
+            <h1>{post.name}</h1>
+            <div className="detail__rating">
+              {post.rating > 0 ? (
+                <>
+                  <Stars value={post.rating} /> <span>{post.rating.toFixed(1)}</span>
+                </>
+              ) : (
+                <span className="muted">Sin valoraciones</span>
+              )}
+            </div>
+          </header>
+
           {post.description && <p className="detail__desc">{post.description}</p>}
 
           <dl className="specs">
@@ -162,24 +169,35 @@ export default function VehicleDetail() {
             </h2>
             {post.comments.length === 0 && <p className="muted">Nadie ha comentado todavía.</p>}
             <ul className="comments">
-              {post.comments.map((c) => (
-                <li key={c._id} className="comment">
-                  <p>{c.comment}</p>
-                  <div className="comment__meta">
-                    <span>{c.customerId === user?._id ? 'Tú' : 'Cliente'} · {formatDate(c.createdAt)}</span>
-                    {(c.customerId === user?._id || user?.rol === 'admin') && (
-                      <button
-                        type="button"
-                        className="link-btn"
-                        disabled={busy}
-                        onClick={() => act(() => api.deleteComment(c._id), 'Comentario borrado.')}
-                      >
-                        Borrar
-                      </button>
-                    )}
-                  </div>
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {post.comments.map((c) => (
+                  <motion.li
+                    key={c._id}
+                    className="comment"
+                    layout
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, height: 0, marginTop: 0, paddingTop: 0, paddingBottom: 0 }}
+                  >
+                    <p>{c.comment}</p>
+                    <div className="comment__meta">
+                      <span>
+                        {c.customerId === user?._id ? 'Tú' : 'Cliente'} · {formatDate(c.createdAt)}
+                      </span>
+                      {(c.customerId === user?._id || user?.rol === 'admin') && (
+                        <button
+                          type="button"
+                          className="link-btn"
+                          disabled={busy}
+                          onClick={() => act(() => api.deleteComment(c._id), 'Comentario borrado.')}
+                        >
+                          Borrar
+                        </button>
+                      )}
+                    </div>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
             {isCustomer && (
               <form className="form form--inline" onSubmit={handleComment}>
@@ -202,7 +220,7 @@ export default function VehicleDetail() {
 
         <aside className="detail__side">
           {isCustomer && (
-            <section className="panel" aria-labelledby="book-title">
+            <section className="panel panel--book" aria-labelledby="book-title">
               <h2 id="book-title" className="panel__title">
                 Reservar un día
               </h2>
@@ -218,12 +236,7 @@ export default function VehicleDetail() {
                     selectableOnlyAvailable
                     label="Elegir día de reserva"
                   />
-                  <button
-                    type="button"
-                    className="btn btn--block"
-                    disabled={!day || busy}
-                    onClick={handleBook}
-                  >
+                  <button type="button" className="btn btn--block" disabled={!day || busy} onClick={handleBook}>
                     {day ? `Reservar el ${dayName(day).toLowerCase()}` : 'Elige un día'}
                   </button>
                 </>
@@ -233,15 +246,30 @@ export default function VehicleDetail() {
                 <ul className="mini-list">
                   {myBookings.map((b) => (
                     <li key={b._id}>
-                      <span>{dayName(b.weekDay)}</span>
+                      <span>Tu reserva del {dayName(b.weekDay).toLowerCase()}</span>
                       <StatusTag status={b.status} />
                     </li>
                   ))}
                 </ul>
               )}
 
-              <button type="button" className="btn btn--ghost btn--block" disabled={busy} onClick={handleFav}>
-                {isFav ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+              <button
+                type="button"
+                className={`btn btn--ghost btn--block fav-btn ${isFav ? 'is-on' : ''}`}
+                disabled={busy}
+                onClick={handleFav}
+                aria-pressed={isFav}
+              >
+                <motion.span
+                  key={String(isFav)}
+                  initial={{ scale: 0.4, rotate: -30 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+                  aria-hidden="true"
+                >
+                  {isFav ? '★' : '☆'}
+                </motion.span>
+                {isFav ? 'En tus favoritos' : 'Guardar en favoritos'}
               </button>
             </section>
           )}
@@ -253,17 +281,18 @@ export default function VehicleDetail() {
               </h2>
               <div className="rate" role="radiogroup" aria-label="Puntuación">
                 {[1, 2, 3, 4, 5].map((n) => (
-                  <button
+                  <motion.button
                     key={n}
                     type="button"
                     role="radio"
                     aria-checked={rate === n}
                     aria-label={`${n} de 5`}
                     className={n <= rate ? 'rate__star is-on' : 'rate__star'}
+                    whileTap={{ scale: 0.8 }}
                     onClick={() => setRate(n)}
                   >
                     ★
-                  </button>
+                  </motion.button>
                 ))}
               </div>
               <button type="button" className="btn btn--small" disabled={!rate || busy} onClick={handleRate}>

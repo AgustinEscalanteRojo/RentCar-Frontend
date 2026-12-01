@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/endpoints'
 import type { PostInput, WeekDay } from '../api/types'
 import { Plate } from '../components/Plate'
+import { ImagesField } from '../components/ImagesField'
+import { useToast } from '../components/Toast'
 import { WeekStrip } from '../components/WeekStrip'
 import { Loading, Notice, PageHeader } from '../components/ui'
 import { FUEL_TYPES, GEARBOX_TYPES, STYLES, VEHICLE_TYPES, WEEK_DAYS } from '../lib/labels'
@@ -23,12 +25,14 @@ const EMPTY: PostInput = {
   style: undefined,
   status: 'activo',
   availableTimes: [],
+  images: [],
 }
 
 export default function VehicleForm() {
   const { id } = useParams()
   const isEdit = Boolean(id)
   const navigate = useNavigate()
+  const toast = useToast()
 
   const [form, setForm] = useState<PostInput>(EMPTY)
   const [loading, setLoading] = useState(isEdit)
@@ -53,6 +57,7 @@ export default function VehicleForm() {
           style: post.style,
           status: post.status ?? 'activo',
           availableTimes: post.availableTimes,
+          images: post.images ?? [],
         })
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'No se ha podido cargar el vehículo.'))
@@ -94,9 +99,11 @@ export default function VehicleForm() {
     try {
       if (id) {
         await api.updatePost(id, data)
+        toast('Cambios guardados.')
         navigate(`/vehiculos/${id}`)
       } else {
         const created = await api.createPost(data)
+        toast('Vehículo publicado.')
         navigate(`/vehiculos/${created._id}`)
       }
     } catch (e) {
@@ -199,6 +206,12 @@ export default function VehicleForm() {
             />
           </label>
         </div>
+
+        <ImagesField
+          images={form.images ?? []}
+          type={form.type}
+          onChange={(images) => update('images', images)}
+        />
 
         <label className="field">
           <span className="field__label">Descripción (opcional)</span>
